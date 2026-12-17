@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#006B3F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>PETROQUEST AI MOBILE — Completo (15/15 Provas)</title>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">PQ</div>
+      <div><h1>PETROQUEST AI</h1><small>15/15 Provas Petrobras & Transpetro</small></div>
+    </div>
+    <div class="header-actions">
+      <button id="syncStatusPill" class="sync-pill" onclick="syncNow()">🟢 Local</button>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Alternar tema">🌓</button>
+    </div>
+  </header>
+  <main>
+    <section id="view-inicio" class="view active">
+      <div class="card"><h2>📊 Banco de Questões (15/15 Provas — 100%)</h2><div class="kpi-grid" id="kpi-banco"></div></div>
+      <div class="card"><h2>🎯 Seu Desempenho Real</h2><div class="kpi-grid" id="kpi-desempenho"></div></div>
+      <div class="card"><h2>⚡ Ação Rápida</h2><div class="row"><button class="btn btn-primary" onclick="startQuiz('adaptativo')">Iniciar Simulado Adaptativo</button><button class="btn btn-yellow" onclick="startQuiz('recorrencia')">Treinar Grupos Recorrentes</button></div></div>
+      <div class="card"><h2>📈 Aproveitamento por Disciplina</h2><div id="stats-disciplina"></div></div>
+    </section>
+    <section id="view-simulados" class="view">
+      <div id="simulado-menu">
+        <div class="card"><h2>📝 Escolha a Modalidade</h2>
+          <div class="mode-grid">
+            <button class="mode-card" onclick="startQuiz('completo')"><strong>1. Completo</strong><span>Todas as questões validadas</span></button>
+            <button class="mode-card" onclick="openFilter()"><strong>2. Por Disciplina</strong><span>Selecione a matéria</span></button>
+            <button class="mode-card" onclick="openFilter()"><strong>3. Por Tema</strong><span>Foco em assunto específico</span></button>
+            <button class="mode-card" onclick="startQuiz('recorrencia')"><strong>4. Recorrência</strong><span>Questões semelhantes</span></button>
+            <button class="mode-card" onclick="startQuiz('erros')"><strong>5. Erros</strong><span>Revisar questões erradas</span></button>
+            <button class="mode-card" onclick="startQuiz('adaptativo')"><strong>6. Adaptativo</strong><span>Prioridade por IPE</span></button>
+            <button class="mode-card" onclick="openFilter()"><strong>7. Personalizado</strong><span>Ano, disciplina e meta</span></button>
+            <button class="mode-card" onclick="startQuiz('dna')"><strong>8. Desafio DNA</strong><span>Variantes do mesmo conceito</span></button>
+          </div>
+        </div>
+        <div id="filter-panel" class="card" style="display:none;">
+          <h3>Filtros do Simulado</h3>
+          <label for="f-disc">Disciplina</label><select id="f-disc"></select>
+          <label for="f-ano">Ano</label><select id="f-ano"></select>
+          <label for="f-meta">Meta de tempo por questão (seg)</label><input id="f-meta" type="number" value="120" min="30" max="600" />
+          <button class="btn btn-primary" onclick="startFilteredQuiz()">Iniciar Simulado Filtrado</button>
+        </div>
+      </div>
+      <div id="quiz-runner" style="display:none;">
+        <div class="card">
+          <div class="timer-bar"><span id="q-counter">Questão 1/10</span><span id="q-timer">⏱ 00:00</span><button class="btn btn-outline btn-sm" id="btn-pause" onclick="togglePause()">Pausar</button></div>
+          <div id="q-badges"></div>
+          <p id="q-stem" style="font-size:15px; line-height:1.5; margin:10px 0 14px;"></p>
+          <div id="q-options"></div>
+          <div id="q-feedback" style="display:none;"></div>
+          <div class="row" style="margin-top:12px;">
+            <button class="btn btn-dark" id="btn-next" style="display:none;" onclick="nextQuestion()">Próxima Questão →</button>
+            <button class="btn btn-outline" onclick="exitQuiz()">Encerrar Simulado</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="view-recorrencia" class="view">
+      <div class="card"><h2>🧬 Laboratório de Recorrência & DNA</h2><p class="muted">Engenharia reversa completa das 15 provas Petrobras/Transpetro (2005–2026).</p>
+        <div class="row" style="margin-bottom:8px;"><span class="badge">🟢 Fixos</span><span class="badge badge-warn">🟡 Variáveis</span><span class="badge badge-info">🔵 Método</span><span class="badge badge-err">🔴 Armadilhas</span></div>
+      </div>
+      <div id="dna-list"></div>
+    </section>
+    <section id="view-estudos" class="view">
+      <div class="card"><h2>🎯 Meu Plano de Estudos (IPE)</h2><p class="muted">Fórmula: IPE = 0,30R + 0,30E + 0,20T + 0,20V. Prioridade provisória até acumular histórico real.</p><div id="plan-list"></div></div>
+      <div class="card"><h2>🔁 Revisão Espaçada (1 / 3 / 7 / 15 / 30 dias)</h2><div id="review-list"></div></div>
+    </section>
+    <section id="view-perfil" class="view">
+      <div class="card"><h2>☁️ Integração Google Sheets & Excel</h2>
+        <label for="cfg-url">URL do Web App (Google Apps Script)</label><input id="cfg-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <label for="cfg-token">Token de Segurança (API_TOKEN)</label><input id="cfg-token" type="password" placeholder="Seu token definido no Apps Script" />
+        <label for="cfg-meta">Meta de tempo padrão (segundos)</label><input id="cfg-meta" type="number" value="120" />
+        <div class="row">
+          <button class="btn btn-primary" onclick="saveConfig()">Salvar Configurações</button>
+          <button class="btn btn-dark" onclick="syncNow()">SINCRONIZAR AGORA</button>
+          <button class="btn btn-yellow" onclick="triggerExcelExport()">ATUALIZAR EXCEL AGORA</button>
+          <button class="btn btn-outline" onclick="exportLocalBackup()">Baixar Backup JSON Local</button>
+        </div>
+        <p id="sync-log-msg" class="muted" style="margin-top:10px;"></p>
+      </div>
+      <div class="card"><h2>📂 Inventário de Provas (15/15 Processadas)</h2><div id="pdf-inventory"></div></div>
+    </section>
+  </main>
+  <nav class="bottom-nav">
+    <button class="active" onclick="showView('inicio', this)"><span class="ico">🏠</span>Início</button>
+    <button onclick="showView('simulados', this)"><span class="ico">📝</span>Simulados</button>
+    <button onclick="showView('recorrencia', this)"><span class="ico">🧬</span>Recorrência</button>
+    <button onclick="showView('estudos', this)"><span class="ico">🎯</span>Estudos</button>
+    <button onclick="showView('perfil', this)"><span class="ico">⚙️</span>Perfil</button>
+  </nav>
+  <script src="app.js"></script>
+</body>
+</html>
